@@ -127,6 +127,7 @@ type BrandAsset = {
   width: number;
   height: number;
   surface: "sand" | "ink" | "parchment";
+  printFile?: string; // optional print-ready file served next to the preview
 };
 
 const BRAND_ASSETS: BrandAsset[] = [
@@ -174,6 +175,26 @@ const BRAND_ASSETS: BrandAsset[] = [
     width: 1219,
     height: 766,
     surface: "sand",
+  },
+  {
+    title: "Briefumschlag DIN lang · Vorderseite",
+    meta: "230 × 120 mm inkl. 5 mm Beschnitt · Fensterseite · 2026",
+    path: "/brand/envelope/envelope-2026-front.webp",
+    alt: "Briefumschlag Vorderseite mit Wortmarke, Fahne und grüner Kante",
+    width: 1359,
+    height: 709,
+    surface: "sand",
+    printFile: "/brand/envelope/envelope-dinlang-print-cmyk.pdf",
+  },
+  {
+    title: "Briefumschlag DIN lang · Rückseite",
+    meta: "230 × 120 mm inkl. 5 mm Beschnitt · Lasche · 2026",
+    path: "/brand/envelope/envelope-2026-back.webp",
+    alt: "Briefumschlag Rückseite mit grüner Lasche und Spielbahn-Grafik",
+    width: 1359,
+    height: 709,
+    surface: "sand",
+    printFile: "/brand/envelope/envelope-dinlang-print-cmyk.pdf",
   },
   {
     title: "Mitgliederkarte · Vorderseite (Legacy 2012)",
@@ -318,6 +339,12 @@ export default function AssetsPage() {
                 </p>
                 <div className="mt-3">
                   <AssetLink href={a.path}>Öffnen</AssetLink>
+                  {a.printFile && (
+                    <>
+                      {" · "}
+                      <AssetLink href={a.printFile}>Druck-PDF (CMYK)</AssetLink>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
