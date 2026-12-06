@@ -65,8 +65,23 @@ jobs:
         # in 26 of 524 runs across the websites, 2026-10-23 to 2026-11-06.
         run: npx playwright install chromium
 
+      # The gated run also writes Playwright's JSON report, which the emit-stats job counts
+      # (test-stats-action v2, family playwright-json: expected + flaky, red from the report
+      # itself). A CLI --reporter REPLACES the config's reporters, so the CI pair from
+      # playwright.config.ts (github,html) stays in the list; the upload below needs html.
       - name: Run E2E tests (excludes @external)
-        run: npm run test:e2e:ci
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-results.json
+        run: npm run test:e2e:ci -- --reporter=github,json,html
+
+      - name: Upload Playwright JSON report (for emit-stats)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-json
+          path: playwright-results.json
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload Playwright report
         if: always()
@@ -84,16 +99,9 @@ jobs:
   # protected: ESLint + Playwright E2E + npm audit required checks) — no bypass actor, no
   # weakened required check. Mirrors the trustscope Approach-E precedent (PR #63).
   #
-  # WHAT IS COUNTED: the Playwright e2e suite that THIS job's `e2e` gate runs
-  # (`test:e2e:ci` = `--grep-invert @external`), enumerated via `playwright test --list`
-  # (the authoritative "Total: N tests" summary — never grep). Both count-set and gate-set
-  # are the identical `--grep-invert @external` selection, so the number reflects exactly
-  # what CI gates. The repo's Node unit suites (unit.yml: blog/seo/sitemap/export/ai-surface
-  # ad-hoc `check()` harnesses + a node:test lighthouse suite) are gated too but print no
-  # reporter format any test-stats-action adapter parses (ad-hoc "N passed" summaries /
-  # numbered TAP) — so they are deliberately NOT in this emit yet. Capturing them needs a
-  # `node:test`/ok-summary adapter in test-stats-action (AP-1, one place), then a one-line
-  # runners: addition here. Tracked as a follow-up; the emitted total is an honest e2e floor.
+  # WHAT IS COUNTED: the Playwright e2e suite this job's `e2e` gate runs (`test:e2e:ci` =
+  # `--grep-invert @external`), read from that run's JSON report (passed tests), plus the
+  # gated unit suites through the node-test and tsx adapters. Count-set == gate-set.
   # Contract: https://github.com/neckarshore-ai/neckarshore-planning/blob/main/docs/reference/stats-json-contract.md
   emit-stats:
     name: Emit stats.json (estate producer)
@@ -123,13 +131,40 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Enumerate the GATED e2e suite for its count. `--list` collects only (no server, no
-      # browser) — it prints the authoritative "Total: N tests in M files" the action parses.
-      # The e2e EXECUTION result comes from needs.e2e.result (the gate job above), so this
-      # enumeration never re-runs the browser suite. `--grep-invert @external` = the exact
-      # selection test:e2e:ci gates, so count-set == gate-set.
-      - name: Capture e2e reporter (playwright --list)
-        run: npx playwright test --grep-invert @external --list > /tmp/e2e-list.out 2>&1 || true
+      # The e2e count comes from the gated run's own JSON report (test-stats-action v2,
+      # planning #4209, AD-66 point 5): tests that passed (expected + flaky), not the tests
+      # that exist. Until 2026-12-06 this step ran `playwright test --list`, which counts
+      # declared tests and cannot see a red run; v2 accepts that family in `declared:` only.
+      # Same shape as neckarshore-website#422.
+      #
+      # A red run must still emit (the contract below). The listing needed no browser, so a
+      # job that died before Playwright started still published red:true; the JSON report
+      # does not exist in that case. The next step therefore stands in for it, on red runs
+      # only: zero passes and one entry in errors[], which the playwright-json family turns
+      # into red:true. A green e2e job without a report is a fault and stops the emit.
+      - name: Download the e2e JSON report
+        id: e2e-report
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: playwright-json
+          path: /tmp/e2e
+
+      - name: Stand in for a missing e2e report (red runs only)
+        if: steps.e2e-report.outcome != 'success'
+        env:
+          E2E_RESULT: ${{ needs.e2e.result }}
+        run: |
+          set -euo pipefail
+          if [ "$E2E_RESULT" = "success" ]; then
+            echo "::error::the e2e job is green but left no JSON report; refusing to emit"
+            exit 1
+          fi
+          mkdir -p /tmp/e2e
+          jq -n --arg r "$E2E_RESULT" '{stats: {expected: 0, skipped: 0, unexpected: 0, flaky: 0},
+            errors: [{message: ("the e2e job (" + $r + ") left no JSON report")}]}' \
+            > /tmp/e2e/playwright-results.json
+          echo "::warning::no e2e report; emitting red:true with 0 e2e passes"
 
       # Die GEGATETEN Unit-Suiten aus unit.yml. `needs:` greift NICHT workflow-uebergreifend,
       # dieser Job muss sie selbst fahren; das ist die einzige Art, an ihre Zahl zu kommen.
@@ -155,18 +190,17 @@ jobs:
           done
 
       # Pinned to the full commit SHA of test-stats-action (third-party actions are SHA-pinned,
-      # never tag-floated). 54ae407 is the PIR-passed pin (fixes the 7a53ad0d manifest-load bug)
-      # — the same pin md-viewer + trustscope run. declared left empty: no executed-but-ungated
-      # suite is counted; the ungated-adapter-less unit suites are simply absent for now.
+      # never tag-floated). Bumped eff3ddb -> 186e9d8 (v2.0.0) on 2026-12-06 for playwright-json.
+      # declared left empty: no executed-but-ungated suite is counted.
       - name: Emit stats.json
-        uses: neckarshore-ai/test-stats-action@eff3ddbc9e7d9b68db38f451d0395681ff8df592
+        uses: neckarshore-ai/test-stats-action@186e9d8bfda8383890a7b553f1412f88fb5b6d7e # v2.0.0
         with:
           repo: ${{ github.repository }}
           out: stats.json
           sha: ${{ github.sha }}
           test_result: ${{ needs.e2e.result }}
           runners: |
-            e2e:playwright:/tmp/e2e-list.out
+            e2e:playwright-json:/tmp/e2e/playwright-results.json
             unit:node-test:/tmp/lighthouse-unit.out
             unit:node-test:/tmp/agent-files-unit.out
             unit:tsx:/tmp/tsx-unit.out
@@ -183,6 +217,7 @@ jobs:
             and (.tests.byType | has("e2e"))
             and (.tests.declared == {})
             and (.red | type == "boolean")
+            and (.tests.counting == "passed")
           ' stats.json > /dev/null \
             || { echo "::error::stats.json failed contract validation"; cat stats.json; exit 1; }
           echo "stats.json is contract-valid:"; cat stats.json
