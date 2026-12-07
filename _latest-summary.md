@@ -1,4 +1,4 @@
-# AI-Surface-Monitoring — 2026-11-30
+# AI-Surface-Monitoring — 2026-12-07
 
 Server searches: 0 · Errors: 20 · Regression: no
 
@@ -11,6 +11,6 @@ Server searches: 0 · Errors: 20 · Regression: no
 | google     | · | · | · | · | · | 0/5 |
 | perplexity | · | · | · | · | · | 0/5 |
 
-## Drift vs 2026-11-23
+## Drift vs 2026-11-30
 
 - No regression vs prior run.
