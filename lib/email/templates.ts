@@ -38,10 +38,10 @@ function header(title: string): string {
   return `${divider}\n${title}\n${divider}\n\n`;
 }
 
-const EMPTY_PLACEHOLDER = "—";
+const EMPTY_PLACEHOLDER = "-";
 
 /**
- * Always-render single-line field. Leere Werte werden als "—" gezeigt,
+ * Always-render single-line field. Leere Werte werden als "-" gezeigt,
  * damit der Admin in der CRM-Ansicht ALLE Felder sieht (User-Feedback
  * 2026-04-18 nach UAT: fehlende optionale Felder waren im Plaintext
  * unsichtbar → man konnte nicht unterscheiden ob der User nichts
@@ -61,10 +61,24 @@ function multilineField(
   return `${label}:\n${hasContent ? value : EMPTY_PLACEHOLDER}\n\n`;
 }
 
+const BERLIN_TIME = new Intl.DateTimeFormat("de-DE", {
+  timeZone: "Europe/Berlin",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  timeZoneName: "short",
+});
+
+/** "22.12.2026, 21:22:05 MEZ": the server runs in UTC, the club reads Berlin time. */
+export function formatReceivedAt(date: Date): string {
+  return BERLIN_TIME.format(date);
+}
+
 function receivedAt(): string {
-  const now = new Date();
-  const iso = now.toISOString();
-  return `Empfangen: ${iso}\n`;
+  return `Empfangen: ${formatReceivedAt(new Date())}\n`;
 }
 
 /**
@@ -145,7 +159,7 @@ const RENEWAL_DATA_KEYS = [
 export function composeContactEmail(rawData: ContactFormData): EmailComposition {
   const data = defangFormData(rawData);
   const text =
-    header("Kontakt / Contact — oakwoodgolfclub.de") +
+    header("Kontakt / Contact - oakwoodgolfclub.de") +
     field("Name", data.name) +
     field("E-Mail", data.email) +
     receivedAt() +
@@ -210,7 +224,7 @@ export function composeSignupEmail(rawData: SignupFormData): EmailComposition {
     : "";
 
   const text =
-    header("Neuanmeldung / Signup — oakwoodgolfclub.de") +
+    header("Neuanmeldung / Signup - oakwoodgolfclub.de") +
     field("Anrede", salutationLabel) +
     field("Name", data.name) +
     field("E-Mail", data.email) +
@@ -254,7 +268,7 @@ export function composeRenewalEmail(
 ): EmailComposition {
   const data = defangFormData(rawData);
   const text =
-    header("Verlängerung / Renewal — oakwoodgolfclub.de") +
+    header("Verlängerung / Renewal - oakwoodgolfclub.de") +
     field("Name", data.name) +
     field("Mitgliedsnummer", data.memberNumber) +
     field("Aktuelle E-Mail", data.email) +
@@ -295,6 +309,8 @@ export function composeRenewalEmail(
 //     leerem Wert werden per `field()`-Helper automatisch übersprungen.
 //   - Subject folgt dem Muster:
 //       `oakwoodgolfclub.de - <Form> erhalten - Wie geht es weiter?`
+//   - Großes "Du/Dir/Dein", kein langer Gedankenstrich, wie in den übrigen
+//     Club-Mails (Founder 2026-12-23; tests/contact/mail-templates.test.ts).
 
 const SIGNATURE = `Viele Grüße
 Oakwood Golf Club
@@ -305,7 +321,7 @@ const FAQ_URL = `${SITE.url}/faq`;
 
 /** Standard-Closing für Autoresponder — FAQ-Link + Korrekturen-Hinweis. */
 const nextStepsBlock =
-  `Falls du Fragen hast, schau bitte in unserer FAQ vorbei:\n` +
+  `Falls Du Fragen hast, schau bitte in unserer FAQ vorbei:\n` +
   `${FAQ_URL}\n\n` +
   `Bei Korrekturen antworte einfach auf diese E-Mail.`;
 
@@ -316,7 +332,7 @@ function autoresponseFooter(): string {
     "\n" +
     divider +
     "\n\n" +
-    "Diese E-Mail wurde automatisch versendet als Bestätigung deiner Eingabe auf oakwoodgolfclub.de. Falls du dieses Formular nicht selbst abgeschickt hast, kannst du diese E-Mail einfach ignorieren — wir verarbeiten ohne Antwort keine Daten weiter.\n"
+    "Diese E-Mail wurde automatisch versendet als Bestätigung Deiner Eingabe auf oakwoodgolfclub.de. Falls Du dieses Formular nicht selbst abgeschickt hast, kannst Du diese E-Mail einfach ignorieren. Wir verarbeiten ohne Antwort keine Daten weiter.\n"
   );
 }
 
@@ -332,8 +348,8 @@ export function composeContactAutoresponse(
 
   const text =
     `Hallo ${data.name},\n\n` +
-    "danke für deine Nachricht. Sie ist bei uns angekommen.\n\n" +
-    "Wir melden uns zeitnah persönlich bei dir — in der Regel innerhalb weniger Tage.\n\n" +
+    "danke für Deine Nachricht. Sie ist bei uns angekommen.\n\n" +
+    "Wir melden uns zeitnah persönlich bei Dir, in der Regel innerhalb weniger Tage.\n\n" +
     nextStepsBlock +
     "\n\n" +
     SIGNATURE +
@@ -355,9 +371,9 @@ export function composeSignupAutoresponse(
 
   const text =
     `Hallo ${data.name},\n\n` +
-    "vielen Dank für deine Anmeldung beim Oakwood Golf Club. Wir haben deine Daten erhalten und prüfen sie gerade.\n\n" +
-    "Die Zahlungsdetails schicken wir dir zeitnah per E-Mail nach — in der Regel innerhalb weniger Tage.\n\n" +
-    "Sobald deine Mitgliedschaft aktiv ist, schicken wir dir die Mitgliederkarte per Post an die angegebene Adresse.\n\n" +
+    "vielen Dank für Deine Anmeldung beim Oakwood Golf Club. Wir haben Deine Daten erhalten und prüfen sie gerade.\n\n" +
+    "Die Zahlungsdetails schicken wir Dir zeitnah per E-Mail nach, in der Regel innerhalb weniger Tage.\n\n" +
+    "Sobald Deine Mitgliedschaft aktiv ist, schicken wir Dir die Mitgliederkarte per Post an die angegebene Adresse.\n\n" +
     nextStepsBlock +
     "\n\n" +
     SIGNATURE +
@@ -380,9 +396,9 @@ export function composeRenewalAutoresponse(
 
   const text =
     `Hallo ${data.name},\n\n` +
-    "danke für deine Verlängerung beim Oakwood Golf Club. Deine Anfrage ist bei uns angekommen.\n\n" +
-    "Die Zahlungsdetails für die neue Saison schicken wir dir zeitnah per E-Mail nach — in der Regel innerhalb weniger Tage.\n\n" +
-    "Auf Wunsch schicken wir dir nach erfolgter Zahlung eine aktualisierte Mitgliederkarte zu.\n\n" +
+    "danke für Deine Verlängerung beim Oakwood Golf Club. Deine Anfrage ist bei uns angekommen.\n\n" +
+    "Die Zahlungsdetails für die neue Saison schicken wir Dir zeitnah per E-Mail nach, in der Regel innerhalb weniger Tage.\n\n" +
+    "Auf Wunsch schicken wir Dir nach erfolgter Zahlung eine aktualisierte Mitgliederkarte zu.\n\n" +
     nextStepsBlock +
     "\n\n" +
     "Bei Änderungen (Adresse, E-Mail, Bankverbindung) antworte ebenfalls einfach auf diese E-Mail.\n\n" +
