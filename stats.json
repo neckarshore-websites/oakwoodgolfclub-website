@@ -1,6 +1,6 @@
 {
   "repo": "neckarshore-websites/oakwoodgolfclub-website",
-  "audited_sha": "48c0e9136ae2dbe207eeddfa2e5c4a49c691de12",
+  "audited_sha": "00bd5b6341f9447e8d25ee81d68363c5421df055",
   "red": false,
   "red_detail": null,
   "tests": {
@@ -13,5 +13,5 @@
     "declared": {},
     "lenses": {}
   },
-  "updatedAt": "2026-12-06T20:27:50Z"
+  "updatedAt": "2026-12-23T16:25:05Z"
 }
