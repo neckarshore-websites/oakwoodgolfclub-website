@@ -21,7 +21,7 @@
     "render:diagrams": "node docs/diagrams/render.mjs",
     "test:search:unit": "NODE_ENV=production tsx tests/search/strip-markdown.test.ts && NODE_ENV=production tsx tests/search/index-data.test.ts && NODE_ENV=production tsx tests/search/route.test.ts",
     "test:blog:unit": "tsx tests/blog/lead-image.test.ts && tsx tests/blog/image-dimensions.test.ts && tsx tests/blog/post-order.test.ts && tsx tests/blog/post-metadata.test.ts",
-    "test:contact:unit": "tsx tests/contact/phone.test.ts && tsx tests/contact/kontakt-config.test.ts && tsx tests/contact/honeypot.test.ts",
+    "test:contact:unit": "tsx tests/contact/phone.test.ts && tsx tests/contact/kontakt-config.test.ts && tsx tests/contact/honeypot.test.ts && tsx tests/contact/mail-templates.test.ts",
     "test:export:unit": "tsx tests/export/export-markdown.test.ts",
     "test:sitemap:unit": "NODE_ENV=production tsx tests/sitemap/sitemap.test.ts",
     "test:seo:unit": "tsx tests/seo/indexnow.test.ts",
