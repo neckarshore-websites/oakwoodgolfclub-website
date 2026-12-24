@@ -67,6 +67,8 @@ const nextConfig: NextConfig = {
   // coding agent. We keep our own instruction file instead (see CLAUDE.md);
   // `npm run check:agent-files` fails if this switch is removed (#2360).
   agentRules: false,
+  // Next 16.5 also writes upgrade notes for coding agents into AGENTS.md; same reason.
+  experimental: { agentUpgrade: false },
   reactStrictMode: true,
   poweredByHeader: false,
   compress: true,
