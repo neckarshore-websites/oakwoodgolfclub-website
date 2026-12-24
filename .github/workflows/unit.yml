@@ -88,6 +88,8 @@ jobs:
           # gate of their own — a security gate that silently passes looks exactly like a
           # healthy repo. Pure node, no network.
           npm run test:audit-gate:unit
+          # Guards which Dependabot updates merge without a person: never a major.
+          npm run test:dependabot:unit
           # Class A, gated 2026-07-19. Pure tsx unit suites, no network, no secrets.
           # Both exit non-zero on failure, so these are real gates, not cosmetic.
           npm run test:search:unit
