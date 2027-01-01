@@ -1,4 +1,5 @@
 import { getSmtpConfig, getTransporter } from "@/lib/email/client";
+import { mailErrorCodes } from "@/lib/email/mail-error";
 import type { EmailComposition } from "@/lib/email/templates";
 
 /**
@@ -66,7 +67,7 @@ export async function sendFormEmail(
     });
     return { ok: true };
   } catch (error) {
-    console.error("[email/send] SMTP failure:", error);
+    console.error(`[email/send] SMTP failure: ${mailErrorCodes(error)}`);
     return { ok: false, reason: "smtp-error" };
   }
 }
@@ -118,7 +119,7 @@ export async function sendAutoresponse(
     });
     return { ok: true };
   } catch (error) {
-    console.error("[email/autoresponse] SMTP failure:", error);
+    console.error(`[email/autoresponse] SMTP failure: ${mailErrorCodes(error)}`);
     return { ok: false, reason: "smtp-error" };
   }
 }
