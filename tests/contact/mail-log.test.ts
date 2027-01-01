@@ -124,7 +124,8 @@ async function main(): Promise<void> {
     await smtp.close();
   }
 
-  console.log(`\nmail-log: ${checks} checks passed`);
+  // The line the estate counter reads (tsx handler in e2e.yml).
+  console.log(`${checks} passed, 0 failed`);
 }
 
 main().catch((error) => {
